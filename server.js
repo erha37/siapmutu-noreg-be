@@ -12,7 +12,6 @@ const app = express();
 const PORT = process.env.PORT || 4000;
 
 app.use(cors());
-// Unggahan berkas dibaca mentah, jadi dipasang sebelum express.json.
 app.use("/api/dokumen", kenaliPengguna, dokumenRoutes);
 app.use(express.json({ limit: "2mb" }));
 

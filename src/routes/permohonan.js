@@ -234,7 +234,7 @@ function bacaDokumen(body, kodeNegara, dokumenLama) {
     .map((d) => {
       const asal = d.id ? lama.get(Number(d.id)) : null;
       if (d.id && !asal) throw new HttpError(400, "Dokumen yang diubah tidak termasuk permohonan ini.");
-      // Berkas lama boleh dipertahankan; berkas baru harus hasil POST /api/dokumen.
+      // Berkas lama boleh dipertahankan; berkas baru harus sudah ada di file server.
       const tetap = asal && d.namaFile === asal.NOREG_DOC_FILE;
       if (!tetap && !berkasValid(d.namaFile)) throw new HttpError(400, `Berkas "${DOKUMEN_MASTER[d.kode]}" belum diunggah.`);
       const data = { NOREG_DOC_CODE: d.kode, NOREG_DOC_FILE: d.namaFile };
