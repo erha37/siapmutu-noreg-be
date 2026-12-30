@@ -2,6 +2,7 @@ const express = require("express");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const { TNoreg, TNoregDoc } = require("../models");
 const { HttpError, wrap, fmtDate } = require("../util");
 
 const router = express.Router();
@@ -34,12 +35,19 @@ router.post(
   })
 );
 
+// Pelaku usaha hanya boleh membuka berkas milik permohonannya sendiri.
+async function bolehLihat(file, { traders }) {
+  if (!traders) return true;
+  const dok = await TNoregDoc.findAll({ attributes: ["NOREG_ID"], where: { NOREG_DOC_FILE: file } });
+  return dok.length > 0 && (await TNoreg.count({ where: { NOREG_ID: dok.map((d) => d.NOREG_ID), KODE_TRADER: traders } })) > 0;
+}
+
 // GET /api/dokumen/YYYY/MM/nama.ext
 router.get(
   "/:y/:m/:nama",
   wrap(async (req, res) => {
     const file = `${req.params.y}/${req.params.m}/${req.params.nama}`;
-    if (!POLA_PATH.test(file) || !fs.existsSync(path.join(UPLOAD_DIR, file))) {
+    if (!POLA_PATH.test(file) || !(await bolehLihat(file, req.pengguna)) || !fs.existsSync(path.join(UPLOAD_DIR, file))) {
       throw new HttpError(404, "Berkas tidak ada di server ini (kemungkinan tersimpan di server SiapMutu lama).");
     }
     res.set("X-Content-Type-Options", "nosniff");

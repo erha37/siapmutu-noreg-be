@@ -1,6 +1,6 @@
 const express = require("express");
 const { QueryTypes } = require("sequelize");
-const { sequelize, MTrader, TNoreg, TNoregAppendix, TNoregDoc, TNoregLog } = require("../models");
+const { sequelize, TNoreg, TNoregAppendix, TNoregDoc, TNoregLog } = require("../models");
 const {
   STAGES,
   NR,
@@ -17,10 +17,24 @@ const {
   namaNegara,
 } = require("../workflow/stages");
 const { HttpError, wrap, fmtDate, fmtDateTime, isTanggal, cekPanjang, teks } = require("../util");
+const { traderAda } = require("../pengguna");
 const { berkasValid } = require("./dokumen");
 const { pdfAppendix } = require("../pdf/dokumen");
 
 const router = express.Router();
+
+// Berlaku untuk SEMUA rute /:id: permohonan milik pelaku usaha lain dianggap tidak
+// ada (404), supaya keberadaannya pun tidak terbaca.
+router.param("id", (req, res, next, id) =>
+  wrap(async () => {
+    const { traders } = req.pengguna;
+    if (traders) {
+      const rows = await TNoreg.findAll({ attributes: ["KODE_TRADER"], where: { NOREG_NO: id } });
+      if (!rows.length || !rows.every((r) => traders.includes(r.KODE_TRADER))) throw new HttpError(404, "Permohonan tidak ditemukan");
+    }
+    next();
+  })(req, res)
+);
 
 // Nama isian pada API <-> kolom t_noreg_appendix.
 const KOLOM_APPENDIX = {
@@ -130,7 +144,8 @@ async function ambilDetail(noregNo) {
   };
 }
 
-// ---------- GET /api/permohonan?q=&status=&stage=2,3&page=1&size=20 ----------
+// ---------- GET /api/permohonan?q=&status=A,B&stage=2,3&page=1&size=20 ----------
+// Pelaku usaha hanya mendapat permohonan dengan KODE_TRADER miliknya.
 router.get(
   "/",
   wrap(async (req, res) => {
@@ -139,12 +154,17 @@ router.get(
     const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
     const syarat = ["1 = 1"];
     const rep = { size, offset: (page - 1) * size };
+    if (req.pengguna.traders) {
+      syarat.push("t.KODE_TRADER IN (:traders)");
+      rep.traders = req.pengguna.traders;
+    }
     if (q) {
       syarat.push("(t.NOREG_NO LIKE :q OR t.NOREG_UPI_NAMA LIKE :q OR t.NOREG_SERT_NO LIKE :q)");
       rep.q = `%${q}%`;
     }
     if (status && status !== "all") {
-      const kode = Object.keys(STATUS_LABELS).filter((k) => STATUS_LABELS[k] === status);
+      const label = String(status).split(",");
+      const kode = Object.keys(STATUS_LABELS).filter((k) => label.includes(STATUS_LABELS[k]));
       if (!kode.length) throw new HttpError(400, "Status tidak dikenal");
       syarat.push("t.NOREG_STATUS IN (:kode)");
       rep.kode = kode;
@@ -282,8 +302,9 @@ router.post(
     const data = bacaPermohonan(req.body);
     const dokumen = bacaDokumen(req.body, data.NOREG_NEG, []);
     const appendix = bacaAppendix(req.body, data.NOREG_NEG, dokumen);
-    const kodeTrader = Number(req.body.kodeTrader) || null;
-    if (kodeTrader && !(await MTrader.findByPk(kodeTrader))) throw new HttpError(400, "Kode trader pada akun tidak ditemukan di m_trader.");
+    // Pemilik permohonan mengikuti akun yang login, bukan isian formulir.
+    const kodeTrader = req.pengguna.pelaku ? req.pengguna.traders[0] : Number(req.body.kodeTrader) || null;
+    if (kodeTrader && !(await traderAda(kodeTrader))) throw new HttpError(400, "Kode trader pada akun tidak ditemukan di m_trader.");
 
     const noregNo = await sequelize.transaction(async (transaction) => {
       // Format nomor mengikuti data yang ada: REG-YYYYMMDD + 4 digit urut harian.
@@ -336,6 +357,7 @@ router.post(
   "/:id/transisi",
   wrap(async (req, res) => {
     const { action, catatan = "", extra = {} } = req.body || {};
+    if (req.pengguna.pelaku && action !== "batalkan") throw new HttpError(403, "Aksi ini hanya untuk petugas.");
     await sequelize.transaction(async (transaction) => {
       const r = await TNoreg.findOne({ where: { NOREG_NO: req.params.id }, transaction, lock: transaction.LOCK.UPDATE });
       if (!r) throw new HttpError(404, "Permohonan tidak ditemukan");
@@ -365,7 +387,7 @@ router.post(
         if (baris.NODIN_ID) throw new HttpError(409, "Permohonan sudah masuk nota dinas. Keluarkan dahulu dari nota dinas tersebut.");
         if (baris.SURAT_ID && r.NOREG_STATUS !== NR.MENUNGGU_NEGARA) throw new HttpError(409, "Permohonan sudah masuk surat yang belum dikirim. Keluarkan dahulu dari surat tersebut.");
         await ubah({ NOREG_STATUS: NR.DIBATALKAN, NOREG_NOTE: teks(catatan) });
-        await catat(r.NOREG_ID, req, "Pemohon / Verifikator", "Permohonan dibatalkan", catatan, transaction);
+        await catat(r.NOREG_ID, req, req.pengguna.pelaku ? "UPI / Pelaku Usaha" : "Verifikator", "Permohonan dibatalkan", catatan, transaction);
       } else if (stage === 10 && action === "lanjut") {
         const p = {
           NOREG_STATUS: NR.TERBIT,
