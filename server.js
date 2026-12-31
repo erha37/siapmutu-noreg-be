@@ -2,6 +2,7 @@ require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const { sequelize } = require("./src/models");
+const dashboardRoutes = require("./src/routes/dashboard");
 const permohonanRoutes = require("./src/routes/permohonan");
 const dokumenRoutes = require("./src/routes/dokumen");
 const suratRoutes = require("./src/routes/surat");
@@ -23,6 +24,7 @@ app.use("/api/health", healthRoutes);
 app.use("/api/meta", metaRoutes);
 app.use("/api/trader", kenaliPengguna, traderRoutes);
 app.use("/api/dokumen", kenaliPengguna, wajibCocok, dokumenRoutes);
+app.use("/api/dashboard", kenaliPengguna, wajibCocok, dashboardRoutes);
 app.use("/api/permohonan", kenaliPengguna, wajibCocok, permohonanRoutes);
 app.use("/api/surat", kenaliPengguna, khususPetugas, suratRoutes);
 

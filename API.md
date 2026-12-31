@@ -37,6 +37,16 @@ Khusus pelaku usaha. NPWP harus sama dengan NPWP akun di layanan SiapMutu.
 | `POST /api/trader/cari` | `{ npwp }` | Menampilkan nama perusahaan; belum menyimpan |
 | `POST /api/trader` | `{ npwp }` | Menyimpan pencocokan; hanya sekali per kodeTrader login |
 
+## Dashboard
+
+| Alamat | Akses | Keterangan |
+| --- | --- | --- |
+| `GET /api/dashboard` | Semua | Jumlah permohonan menurut tanggal pengajuan. Query opsional: `tahun` (bawaan: tahun berjalan), `bulan` (1-12; kosong = setahun) |
+
+Jawaban: `{ tahun, bulan, tahunTersedia, ringkasan, lainnya, negara, provinsi }`. `ringkasan` dan tiap baris
+`negara`/`provinsi` memuat `masuk` (NR02), `proses` (NR04, NR07), `terbit` (NR03, NR06), dan `suspend` (NR08).
+Status lain hanya dijumlah di `lainnya`. Pelaku usaha hanya menghitung permohonan perusahaannya.
+
 ## Permohonan (`/api/permohonan`)
 
 `:id` adalah nomor permohonan, mis. `REG-202612300002`.
@@ -138,6 +148,7 @@ membuat database sementara `noreg_uji_<angka>` lalu menghapusnya; `ppkonline` ti
 | --- | --- |
 | `tests/umum.test.js` | Token, peran, health, meta, dokumen lama |
 | `tests/trader.test.js` | Pencocokan NPWP |
+| `tests/dashboard.test.js` | Ringkasan, kluster negara/provinsi, filter bulan dan tahun |
 | `tests/permohonan.test.js` | Pengajuan, perbaikan, verifikasi, pembatalan, appendix |
 | `tests/surat.test.js` | Konsep surat, persetujuan, balasan, No. Reg, nodin, sertifikat |
 | `tests/siapkan.js` | Persiapan bersama (bukan uji) |
