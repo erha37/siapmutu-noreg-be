@@ -2,14 +2,15 @@ require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const { sequelize } = require("./src/models");
-const { router: permohonanRoutes } = require("./src/routes/permohonan");
-const { router: dokumenRoutes } = require("./src/routes/dokumen");
+const permohonanRoutes = require("./src/routes/permohonan");
+const dokumenRoutes = require("./src/routes/dokumen");
 const suratRoutes = require("./src/routes/surat");
+const healthRoutes = require("./src/routes/health");
 const metaRoutes = require("./src/routes/meta");
 const traderRoutes = require("./src/routes/trader");
 const jwtMiddleware = require("./src/middleware/verifyToken");
 const authUser = require("./src/middleware/authUser");
-const { kenaliPengguna, khususPetugas, wajibCocok } = require("./src/pengguna");
+const { kenaliPengguna, khususPetugas, wajibCocok } = require("./src/middleware/pengguna");
 
 const app = express();
 const PORT = process.env.PORT || 4000;
@@ -18,15 +19,7 @@ app.use(cors());
 app.use(jwtMiddleware, authUser); // berlaku untuk semua rute di bawah ini
 app.use(express.json({ limit: "2mb" }));
 
-app.get("/api/health", async (req, res) => {
-  try {
-    await sequelize.authenticate();
-    res.json({ ok: true, db: process.env.DB_NAME, host: process.env.DB_HOST });
-  } catch (err) {
-    res.status(500).json({ ok: false, error: err.message });
-  }
-});
-
+app.use("/api/health", healthRoutes);
 app.use("/api/meta", metaRoutes);
 app.use("/api/trader", kenaliPengguna, traderRoutes);
 app.use("/api/dokumen", kenaliPengguna, wajibCocok, dokumenRoutes);
@@ -50,4 +43,7 @@ async function start() {
   });
 }
 
-start();
+// Modul uji (tests/) memakai app langsung tanpa menjalankan server ini.
+if (require.main === module) start();
+
+module.exports = app;

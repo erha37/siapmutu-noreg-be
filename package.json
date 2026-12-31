@@ -7,6 +7,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js",
+    "test": "node --test --test-reporter=spec",
     "db:sync": "node src/seed/sync.js",
     "db:seed": "node src/seed/seed.js"
   },

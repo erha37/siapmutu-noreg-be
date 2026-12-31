@@ -1,5 +1,5 @@
-const { TNoregTrader } = require("./models");
-const { HttpError, wrap } = require("./util");
+const { TNoregTrader } = require("../models");
+const { HttpError, wrap } = require("../util");
 
 const ROLE_PELAKU = [4, 5]; // Admin/Operator Perusahaan
 const ROLE_PETUGAS = [1, 2, 3, 6, 7, 11, 12];
@@ -52,10 +52,15 @@ function khususPetugas(req, res, next) {
   next();
 }
 
+function khususPelaku(req, res, next) {
+  if (!req.pengguna.pelaku) return res.status(403).json({ error: "Pencocokan perusahaan hanya untuk pelaku usaha." });
+  next();
+}
+
 // Pelaku usaha harus mencocokkan akunnya lewat NPWP (POST /api/trader) lebih dahulu.
 function wajibCocok(req, res, next) {
   if (req.pengguna.traders?.length === 0) return res.status(403).json({ error: "Akun ini belum dicocokkan dengan data perusahaan. Masukkan NPWP terlebih dahulu." });
   next();
 }
 
-module.exports = { kenaliPengguna, khususPetugas, wajibCocok };
+module.exports = { kenaliPengguna, khususPetugas, khususPelaku, wajibCocok };
