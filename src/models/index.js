@@ -10,4 +10,5 @@ module.exports = {
   TNoregLog: require("./TNoregLog"),
   TNoregSurat: require("./TNoregSurat"),
   TNoregSuratDet: require("./TNoregSuratDet"),
+  TNoregTrader: require("./TNoregTrader"),
 };

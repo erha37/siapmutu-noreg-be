@@ -17,7 +17,6 @@ const {
   namaNegara,
 } = require("../workflow/stages");
 const { HttpError, wrap, fmtDate, fmtDateTime, isTanggal, cekPanjang, teks } = require("../util");
-const { traderAda } = require("../pengguna");
 const { berkasValid } = require("./dokumen");
 const { pdfAppendix } = require("../pdf/dokumen");
 
@@ -303,8 +302,7 @@ router.post(
     const dokumen = bacaDokumen(req.body, data.NOREG_NEG, []);
     const appendix = bacaAppendix(req.body, data.NOREG_NEG, dokumen);
     // Pemilik permohonan mengikuti akun yang login, bukan isian formulir.
-    const kodeTrader = req.pengguna.pelaku ? req.pengguna.traders[0] : Number(req.body.kodeTrader) || null;
-    if (kodeTrader && !(await traderAda(kodeTrader))) throw new HttpError(400, "Kode trader pada akun tidak ditemukan di m_trader.");
+    const kodeTrader = req.pengguna.pelaku ? req.pengguna.traders[0] : null;
 
     const noregNo = await sequelize.transaction(async (transaction) => {
       // Format nomor mengikuti data yang ada: REG-YYYYMMDD + 4 digit urut harian.

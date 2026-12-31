@@ -6,13 +6,16 @@ const { router: permohonanRoutes } = require("./src/routes/permohonan");
 const { router: dokumenRoutes } = require("./src/routes/dokumen");
 const suratRoutes = require("./src/routes/surat");
 const metaRoutes = require("./src/routes/meta");
-const { kenaliPengguna, khususPetugas } = require("./src/pengguna");
+const traderRoutes = require("./src/routes/trader");
+const jwtMiddleware = require("./src/middleware/verifyToken");
+const authUser = require("./src/middleware/authUser");
+const { kenaliPengguna, khususPetugas, wajibCocok } = require("./src/pengguna");
 
 const app = express();
 const PORT = process.env.PORT || 4000;
 
 app.use(cors());
-app.use("/api/dokumen", kenaliPengguna, dokumenRoutes);
+app.use(jwtMiddleware, authUser); // berlaku untuk semua rute di bawah ini
 app.use(express.json({ limit: "2mb" }));
 
 app.get("/api/health", async (req, res) => {
@@ -25,7 +28,9 @@ app.get("/api/health", async (req, res) => {
 });
 
 app.use("/api/meta", metaRoutes);
-app.use("/api/permohonan", kenaliPengguna, permohonanRoutes);
+app.use("/api/trader", kenaliPengguna, traderRoutes);
+app.use("/api/dokumen", kenaliPengguna, wajibCocok, dokumenRoutes);
+app.use("/api/permohonan", kenaliPengguna, wajibCocok, permohonanRoutes);
 app.use("/api/surat", kenaliPengguna, khususPetugas, suratRoutes);
 
 async function start() {
